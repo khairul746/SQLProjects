@@ -38,9 +38,9 @@ UNION ALL
 
 SELECT
     'Highest-churn order category',
-    prefered_order_cat
+    prefered_order_cat || ' (' || rate || '%)'
 FROM (
-    SELECT prefered_order_cat, SUM(churn)::float / COUNT(*) AS rate
+    SELECT prefered_order_cat, ROUND(100.0 * SUM(churn) / COUNT(*), 2) AS rate
     FROM customer_churn_clean GROUP BY prefered_order_cat
     ORDER BY rate DESC LIMIT 1
 ) t
@@ -49,9 +49,9 @@ UNION ALL
 
 SELECT
     'Highest-churn payment mode',
-    preferred_payment_mode
+    preferred_payment_mode || ' (' || rate || '%)'
 FROM (
-    SELECT preferred_payment_mode, SUM(churn)::float / COUNT(*) AS rate
+    SELECT preferred_payment_mode, ROUND(100.0 * SUM(churn) / COUNT(*), 2) AS rate
     FROM customer_churn_clean GROUP BY preferred_payment_mode
     ORDER BY rate DESC LIMIT 1
 ) t;
