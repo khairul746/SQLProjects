@@ -34,7 +34,8 @@ sql-data-warehouse-project/
 │   ├── data_catalog.md             # gold layer column reference
 │   └── naming_conventions.md
 ├── notebooks/
-│   └── gold_layer_analytics.ipynb  # sales trend, top products, segments
+│   └── gold_layer_analytics.ipynb  # dimensions check, trend/YoY analysis,
+│                                   # proportional analysis, customer segmentation
 └── images/                         # architecture diagram + chart exports
 ```
 
@@ -117,20 +118,58 @@ Naming rules: [`docs/naming_conventions.md`](docs/naming_conventions.md).
 
 ## 📊 Analytics on Top of the Warehouse
 
-Run from `notebooks/gold_layer_analytics.ipynb`, querying the Gold views directly:
+Run from `notebooks/gold_layer_analytics.ipynb`, querying the Gold views directly.
+The notebook is organized in five sections:
 
-![Top products](images/02_top_products.png)
+**1. Dimensions Check** -- sanity-checks the dimension views themselves: 295
+current products across 4 categories / 36 subcategories, 18,484 customers
+across 7 countries. One gap worth knowing: 7 "Pedal" products
+(`category_id = 'CO_PE'`) have no match in the ERP category reference
+table, so they come back with a blank `category`/`subcategory` -- harmless
+for most queries, but worth a note if a report ever breaks revenue down
+*by category*, since these products would silently fall outside every
+named category.
+
+**2. Trend Analysis** -- `MIN`/`MAX(order_date)` shows the data spans
+2010-12-29 to 2014-01-28, so the annual and monthly trend queries restrict
+to the three *complete* calendar years (2011-2013) rather than including
+the partial 2010 and 2014 slivers, which would otherwise look like a
+"crash" at both ends of the chart for reasons that have nothing to do with
+the business.
+
+![Annual trend](images/01_annual_trend_all_metrics.png)
+
+Even restricted to complete years, the growth is real: from 2012 to 2013,
+orders grew ~6.5x, unique customers ~5.4x, and quantity sold ~15.5x --
+but sales revenue grew only ~2.8x. **Volume growth significantly outpaced
+revenue growth**, and the monthly view pins the inflection point to around
+January 2013 rather than a gradual ramp-up.
+
+![Monthly trend](images/02_monthly_trend_all_metrics.png)
+
+**3. Performance Analysis** -- a year-over-year breakdown by category
+(built with `LAG()` and a per-category average via window functions) shows
+2013 was a breakout year across the board: Accessories and Clothing have
+no recorded sales before 2012 and grew sharply into 2013, while Bikes dipped
+slightly in 2012 before growing well above its own 3-year average in 2013.
+
+**4. Proportional Analysis** -- revenue concentration and geographic spread:
+
+![Top products](images/03_top_products.png)
 
 - **Revenue is heavily concentrated in Bikes** (~$28.3M) vs. Accessories
   (~$0.7M) and Clothing (~$0.34M) -- the warehouse's star schema makes this
   a one-join query instead of a multi-table mess.
 - **The United States is the largest customer base** (7,482 customers),
   more than double the next-largest market (Australia, 3,591).
-- Quartile-based customer segmentation (`pd.qcut` on total spend) shows a
-  clear gap between high-value and low-value customers -- a ready-made
-  input for a loyalty or re-engagement campaign.
 
-![Revenue by category](images/03_revenue_by_category.png)
+![Revenue by category](images/04_revenue_by_category.png)
+
+**5. Data Segmentation** -- quartile-based customer segmentation (`pd.qcut`
+on total spend) shows a stark gap between value tiers: High-value customers
+average ~$4,802 spend across ~2.2 orders, vs. ~$26 across ~1 order for
+Low-value customers -- roughly a **180x difference** -- a ready-made input
+for a loyalty or re-engagement campaign.
 
 ## 🧰 Tools Used
 

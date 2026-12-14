@@ -34,8 +34,8 @@ excluded -- see `prd_end_dt IS NULL` filter in `sql/gold/01_ddl_gold.sql`).
 | `product_number` | VARCHAR | Structured alphanumeric product code |
 | `product_name` | VARCHAR | Descriptive product name |
 | `category_id` | VARCHAR | Links to the ERP category reference table |
-| `category` | VARCHAR | High-level category (e.g. Bikes, Components) |
-| `subcategory` | VARCHAR | More specific classification |
+| `category` | VARCHAR | High-level category (e.g. Bikes, Components). **Known gap:** 7 "Pedal" products carry `category_id = 'CO_PE'`, which has no match in the ERP reference table, so `category`/`subcategory` come back blank (`NULL`) for these rows |
+| `subcategory` | VARCHAR | More specific classification (see gap note above) |
 | `maintenance` | VARCHAR | Whether the product requires maintenance (`Yes`/`No`) |
 | `cost` | INTEGER | Unit cost |
 | `product_line` | VARCHAR | `Mountain` / `Road` / `Other Sales` / `Touring` / `n/a` |
